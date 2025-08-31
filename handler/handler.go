@@ -28,7 +28,7 @@ func (h *Handler) GetChunkHandler(c echo.Context) error {
 	project := c.Param("project")
 
 	chunk, err := h.core.GetConfig(project)
-	if err != nil{
+	if err != nil {
 		return c.String(http.StatusInternalServerError, err.Error())
 	}
 
