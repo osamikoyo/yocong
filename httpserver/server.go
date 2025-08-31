@@ -11,9 +11,9 @@ import (
 )
 
 type HTTPServer struct {
-	server *echo.Echo
-	logger *logger.Logger
-	cfg    *config.Config
+	server  *echo.Echo
+	logger  *logger.Logger
+	cfg     *config.Config
 	handler *handler.Handler
 }
 
@@ -24,16 +24,16 @@ func NewHTTPServer(
 	handler *handler.Handler,
 ) *HTTPServer {
 	return &HTTPServer{
-		server: server,
-		logger: logger,
-		cfg: cfg,
+		server:  server,
+		logger:  logger,
+		cfg:     cfg,
 		handler: handler,
 	}
 }
 
 func (s *HTTPServer) Close(ctx context.Context) error {
 	s.logger.Info("closing http server...")
-	
+
 	return s.server.Shutdown(ctx)
 }
 
@@ -42,5 +42,5 @@ func (s *HTTPServer) Run(ctx context.Context) error {
 
 	s.handler.RegisterRouters(s.server)
 
-	return s.server.Start(fmt.Sprintf("%s:%d", s.cfg.Addr, s.cfg.HTTPPort))
+	return s.server.Start(fmt.Sprintf("%s:%s", s.cfg.Addr, s.cfg.HTTPPort))
 }
