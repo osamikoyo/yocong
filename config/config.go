@@ -3,29 +3,38 @@ package config
 import (
 	"fmt"
 	"os"
-
-	"gopkg.in/yaml.v3"
 )
 
 type Config struct {
-	HTTPPort int    `yaml:"http_port"`
-	GrpcPort int    `yaml:"grpc_port"`
-	Addr     string `yaml:"addr"`
-	RedisURL string `yaml:"redis_url"`
-	DBPath   string `yaml:"db_path"`
+	HTTPPort string
+	GrpcPort string
+	Addr     string
+	DSN      string
+	RedisURL string
 }
 
-func NewConfig(addr string) (*Config, error) {
-	cfg := Config{}
+func NewConfig() *Config {
+	dbHost := os.Getenv("DB_HOST")
+	dbPort := os.Getenv("DB_PORT")
+	dbUser := os.Getenv("DB_USER")
+	dbPassword := os.Getenv("DB_PASSWORD")
+	dbName := os.Getenv("DB_NAME")
 
-	file, err := os.Open(addr)
-	if err != nil {
-		return nil, fmt.Errorf("failed open config file: %v", err)
+	dsn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+		dbHost, dbPort, dbUser, dbPassword, dbName)
+
+	redisHost := os.Getenv("REDIS_HOST")
+	redisPort := os.Getenv("REDIS_PORT")
+	redisAddr := fmt.Sprintf("%s:%s", redisHost, redisPort)
+
+	HTTPPort := os.Getenv("HTTP_PORT")
+	GRPCPort := os.Getenv("GRPC_PORT")
+
+	return &Config{
+		HTTPPort: HTTPPort,
+		GrpcPort: GRPCPort,
+		RedisURL: redisAddr,
+		DSN:      dsn,
+		Addr:     "localhost",
 	}
-
-	if err = yaml.NewDecoder(file).Decode(&cfg); err != nil {
-		return nil, fmt.Errorf("failed decode config: %v", err)
-	}
-
-	return &cfg, nil
 }
