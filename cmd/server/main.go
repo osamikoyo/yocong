@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"time"
@@ -22,21 +23,13 @@ import (
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
-	"gorm.io/driver/sqlite"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
-
-	configPath := "config.yaml"
-
-	for i, arg := range os.Args {
-		if arg == "--config" {
-			configPath = os.Args[i+1]
-		}
-	}
 
 	logCfg := logger.Config{
 		AppName:   "yoconf",
@@ -48,21 +41,14 @@ func main() {
 	logger.Init(logCfg)
 	logger := logger.Get()
 
-	cfg, err := config.NewConfig(configPath)
-	if err != nil {
-		logger.Fatal("failed get config",
-			zap.String("path", configPath),
-			zap.Error(err))
-
-		return
-	}
+	cfg := config.NewConfig()
 
 	DBconn, err := retrier.Connect(5, func() (*gorm.DB, error) {
-		return gorm.Open(sqlite.Open(cfg.DBPath))
+		return gorm.Open(postgres.Open(cfg.DSN))
 	})
 	if err != nil {
 		logger.Fatal("failed connect to db",
-			zap.String("path", cfg.DBPath),
+			zap.String("path", cfg.DSN),
 			zap.Error(err))
 
 		return
@@ -104,7 +90,7 @@ func main() {
 		coreserver.GracefulStop()
 	}()
 
-	lis, err := net.Listen("tcp", fmt.Sprintf("%s%d", cfg.Addr, cfg.GrpcPort))
+	lis, err := net.Listen("tcp", fmt.Sprintf("%s:%s", cfg.Addr, cfg.GrpcPort))
 	if err != nil {
 		logger.Fatal("failed listen", zap.Error(err))
 	}
@@ -120,7 +106,7 @@ func main() {
 	logger.Info("coreserver started")
 
 	logger.Info("starting http server...")
-	if err = httpserver.Run(ctx); err != nil {
+	if err = httpserver.Run(ctx); err != nil && err != http.ErrServerClosed {
 		logger.Fatal("failed run http server", zap.Error(err))
 	}
 }
