@@ -49,7 +49,7 @@ func (s *GRPCServer) RollOn(ctx context.Context, req *pb.RollOnRequest) (*pb.Res
 }
 
 func (s *GRPCServer) DeleteChunk(ctx context.Context, req *pb.DeleteRequest) (*pb.Resp, error) {
-if err := s.core.DeleteChunk(req.Project, int(req.Version)); err != nil {
+	if err := s.core.DeleteChunk(req.Project, int(req.Version)); err != nil {
 		return &pb.Resp{
 			Message: err.Error(),
 		}, err
